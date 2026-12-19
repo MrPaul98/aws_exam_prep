@@ -41,7 +41,7 @@ After submission, the results show the score and only the questions answered inc
 
 ## Full-length exams
 
-The AWS Certified Cloud Practitioner format uses 65 questions and 90 minutes. The question bank is split in order into complete 65-question practice exams. With 864 questions, the app offers 13 full-length exams; the remaining 19 questions stay in the JSON bank and are not presented as a shorter exam.
+The AWS Certified Cloud Practitioner format uses 65 questions and 90 minutes. The question bank is split in order into complete 65-question practice exams. With 1,483 questions, the app offers 22 full-length exams; the remaining 53 questions stay in the JSON bank and are not presented as a shorter exam.
 
 ## GitHub Pages
 
