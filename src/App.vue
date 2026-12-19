@@ -18,6 +18,10 @@ const startError = ref('')
 const fullscreenNotice = ref(false)
 const fullscreenError = ref('')
 const faceStatus = ref('loading')
+const faceWarningOpen = ref(false)
+const faceWarningCount = ref(0)
+const faceWarningLimit = 5
+const faceWarningClosing = ref(false)
 const questionCountPerExam = 65
 const examDurationMinutes = 90
 const examSessions = Array.from(
@@ -36,6 +40,9 @@ let timerId
 let faceDetector
 let detectionFrameId
 let lastDetectionAt = 0
+let faceMissingSince = null
+let nextFaceWarningAt = 0
+let faceWarningCloseTimer
 
 const activeExam = computed(() => examSessions.find((exam) => exam.id === selectedExamId.value))
 const activeQuestions = computed(() => activeExam.value?.questions ?? [])
@@ -87,6 +94,9 @@ function startExam(examId) {
   selectedAnswers.value = {}
   remainingSeconds.value = examDurationMinutes * 60
   startError.value = ''
+  faceWarningCount.value = 0
+  faceWarningOpen.value = false
+  faceWarningClosing.value = false
   phase.value = 'ready'
 }
 
@@ -125,7 +135,7 @@ function pauseExamTimer() {
 }
 
 function startExamTimer() {
-  if (timerId) return
+  if (timerId || faceWarningOpen.value || fullscreenNotice.value) return
   timerId = window.setInterval(() => {
     if (remainingSeconds.value <= 1) {
       remainingSeconds.value = 0
@@ -155,10 +165,11 @@ async function enterExam() {
     return
   }
 
-  stopFaceDetection()
   phase.value = 'exam'
   fullscreenNotice.value = false
   fullscreenError.value = ''
+  faceMissingSince = null
+  nextFaceWarningAt = 0
   await nextTick()
   if (cameraVideo.value) {
     cameraVideo.value.srcObject = cameraStream.value
@@ -175,28 +186,67 @@ async function resumeExamFullscreen() {
     await document.documentElement.requestFullscreen()
     if (!document.fullscreenElement) throw new Error('Fullscreen was not entered')
     fullscreenNotice.value = false
-    startExamTimer()
+    if (!faceWarningOpen.value) startExamTimer()
   } catch {
     fullscreenError.value = 'Fullscreen could not be restored. Try again to continue the exam.'
   }
 }
 
+function handleExamFaceDetection(faceDetected, timestamp) {
+  if (faceDetected) {
+    faceMissingSince = null
+    nextFaceWarningAt = 0
+    if (!faceWarningClosing.value) {
+      faceWarningOpen.value = false
+      if (!fullscreenNotice.value) startExamTimer()
+    }
+    return
+  }
+
+  if (faceWarningClosing.value) return
+  if (faceMissingSince === null) {
+    faceMissingSince = timestamp
+    return
+  }
+
+  if (timestamp - faceMissingSince < 2500 || timestamp < nextFaceWarningAt) return
+
+  faceWarningCount.value += 1
+  faceWarningOpen.value = true
+  pauseExamTimer()
+  nextFaceWarningAt = timestamp + 5000
+
+  if (faceWarningCount.value >= faceWarningLimit) {
+    faceWarningClosing.value = true
+    faceWarningCloseTimer = window.setTimeout(() => finishExam(), 1800)
+  }
+}
+
 function scanForFace(timestamp) {
-  if (phase.value !== 'checking' || !faceDetector) return
+  if ((phase.value !== 'checking' && phase.value !== 'exam') || !faceDetector) return
   detectionFrameId = requestAnimationFrame(scanForFace)
 
   if (timestamp - lastDetectionAt < 180) return
   lastDetectionAt = timestamp
 
   const video = cameraVideo.value
-  if (!video || video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA || video.videoWidth === 0) return
+  if (!video || video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA || video.videoWidth === 0) {
+    if (phase.value === 'exam') handleExamFaceDetection(false, timestamp)
+    return
+  }
 
   try {
     const result = faceDetector.detectForVideo(video, timestamp)
-    if (result.detections.length > 0) enterExam()
+    const faceDetected = result.detections.length > 0
+    if (phase.value === 'checking' && faceDetected) enterExam()
+    else if (phase.value === 'exam') handleExamFaceDetection(faceDetected, timestamp)
   } catch {
-    stopFaceDetection()
-    faceStatus.value = 'error'
+    if (phase.value === 'checking') {
+      stopFaceDetection()
+      faceStatus.value = 'error'
+    } else if (phase.value === 'exam') {
+      handleExamFaceDetection(false, timestamp)
+    }
   }
 }
 
@@ -292,6 +342,9 @@ async function finishExam() {
   if (phase.value !== 'exam') return
   phase.value = 'results'
   pauseExamTimer()
+  window.clearTimeout(faceWarningCloseTimer)
+  faceWarningCloseTimer = undefined
+  faceWarningOpen.value = false
   fullscreenNotice.value = false
   stopFaceDetection()
   cameraStream.value?.getTracks().forEach((track) => track.stop())
@@ -318,7 +371,7 @@ function handleKeydown(event) {
   }
 
   if (phase.value !== 'exam') return
-  if (fullscreenNotice.value || event.altKey || event.ctrlKey || event.metaKey) return
+  if (fullscreenNotice.value || faceWarningOpen.value || event.altKey || event.ctrlKey || event.metaKey) return
   if (event.key === 'ArrowLeft') moveTo(currentIndex.value - 1)
   if (event.key === 'ArrowRight') moveTo(currentIndex.value + 1)
 }
@@ -339,6 +392,7 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   pauseExamTimer()
+  window.clearTimeout(faceWarningCloseTimer)
   stopFaceDetection()
   cameraStream.value?.getTracks().forEach((track) => track.stop())
   document.removeEventListener('fullscreenchange', handleFullscreenChange)
@@ -408,6 +462,10 @@ onBeforeUnmount(() => {
       :answered-count="answeredCount"
       :fullscreen-notice="fullscreenNotice"
       :fullscreen-error="fullscreenError"
+      :face-warning-open="faceWarningOpen"
+      :face-warning-count="faceWarningCount"
+      :face-warning-limit="faceWarningLimit"
+      :face-warning-closing="faceWarningClosing"
       :set-camera-video="setCameraVideo"
       @choose-option="chooseOption"
       @move-to="moveTo"

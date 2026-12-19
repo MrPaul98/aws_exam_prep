@@ -386,7 +386,7 @@ button:focus-visible, a:focus-visible, input:focus-visible + .option-control { o
 .exam-list-intro h1 > span { color: var(--coral); }
 .exam-list-intro > p { max-width: 390px; color: var(--muted); font-size: 14px; line-height: 1.7; }
 .exam-list-panel { min-width: 0; }
-.practice-exam-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.practice-exam-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 75px; gap: 8px; max-height: 408px; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; align-content: start; }
 .practice-exam-card { width: 100%; min-width: 0; min-height: 75px; display: grid; grid-template-columns: 34px minmax(0, 1fr) 18px; align-items: center; gap: 11px; padding: 12px; border: 1px solid var(--line); background: #fffefa; text-align: left; cursor: pointer; transition: border-color .16s ease, background .16s ease, transform .16s ease; }
 .practice-exam-card:hover { border-color: #9ebbb2; background: #f7fbf7; transform: translateY(-1px); }
 .practice-exam-number { color: var(--coral); font-family: Manrope, sans-serif; font-size: 12px; font-weight: 800; }
@@ -394,6 +394,7 @@ button:focus-visible, a:focus-visible, input:focus-visible + .option-control { o
 .practice-exam-copy strong { overflow: hidden; color: var(--ink); font-family: Manrope, sans-serif; font-size: 11px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
 .practice-exam-copy > span { color: var(--muted); font-size: 9px; }
 .practice-exam-card .exam-card-action { font-size: 15px; }
+.exam-scroll-hint { margin: 8px 0 0; color: var(--faint); font-size: 9px; font-weight: 700; letter-spacing: .65px; }
 .bank-remainder { margin: 13px 0 0; color: var(--faint); font-size: 10px; line-height: 1.5; }
 .back-link { display: inline-flex; align-items: center; gap: 7px; margin: 0 0 24px; padding: 0; border: 0; background: transparent; color: var(--muted); font-size: 12px; cursor: pointer; }
 .back-link:hover { color: var(--teal-dark); }
@@ -474,6 +475,7 @@ button:focus-visible, a:focus-visible, input:focus-visible + .option-control { o
 .exam-aside { display: flex; flex-direction: column; gap: 22px; padding-top: 42px; }
 .fullscreen-modal-backdrop { position: fixed; z-index: 100; inset: 0; display: grid; place-items: center; padding: 22px; background: rgba(15, 35, 38, .68); }
 .fullscreen-modal { width: min(440px, 100%); padding: 27px; border: 1px solid var(--line); border-top: 4px solid var(--coral); background: var(--paper); box-shadow: 0 20px 70px rgba(0, 0, 0, .24); }
+.face-warning-modal { border-top-color: var(--gold); }
 .fullscreen-modal h2 { margin: 17px 0 9px; color: var(--ink); font-family: Manrope, Georgia, serif; font-size: 24px; font-weight: 700; }
 .fullscreen-modal > p { color: var(--muted); font-size: 13px; line-height: 1.6; }
 .fullscreen-modal > .fullscreen-error { margin-top: 12px; color: var(--coral); font-size: 12px; }
@@ -579,7 +581,7 @@ button:focus-visible, a:focus-visible, input:focus-visible + .option-control { o
   .ready-layout, .results-layout, .exam-layout { width: calc(100% - 34px); }
   .home-layout { width: calc(100% - 34px); padding-top: 42px; }
   .exam-list-layout { width: calc(100% - 34px); padding-top: 38px; }
-  .practice-exam-grid { grid-template-columns: 1fr; }
+  .practice-exam-grid { grid-template-columns: 1fr; max-height: 823px; }
   .check-layout { width: calc(100% - 34px); padding-top: 38px; }
   .ready-layout { padding-top: 39px; }
   .ready-copy h1 { font-size: 40px; }

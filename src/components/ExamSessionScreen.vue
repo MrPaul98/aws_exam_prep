@@ -8,6 +8,10 @@ const props = defineProps({
   answeredCount: { type: Number, required: true },
   fullscreenNotice: { type: Boolean, default: false },
   fullscreenError: { type: String, default: '' },
+  faceWarningOpen: { type: Boolean, default: false },
+  faceWarningCount: { type: Number, default: 0 },
+  faceWarningLimit: { type: Number, default: 5 },
+  faceWarningClosing: { type: Boolean, default: false },
   setCameraVideo: { type: Function, required: true },
 })
 
@@ -92,16 +96,34 @@ function hasSelection(optionKey) {
       </div>
       <div class="exam-reminder"><span aria-hidden="true">⌁</span><p>Take a breath. Your progress is saved as you go.</p></div>
     </aside>
-    <div v-if="fullscreenNotice" class="fullscreen-modal-backdrop">
-      <section class="fullscreen-modal" role="alertdialog" aria-modal="true" aria-labelledby="fullscreen-title" aria-describedby="fullscreen-description">
-        <div class="eyebrow"><span class="eyebrow-line"></span> SESSION PAUSED</div>
-        <h2 id="fullscreen-title">Close the exam?</h2>
-        <p id="fullscreen-description">You left fullscreen. Close this session or return to fullscreen to continue.</p>
-        <p v-if="fullscreenError" class="fullscreen-error" role="alert">{{ fullscreenError }}</p>
-        <div class="fullscreen-modal-actions">
-          <button class="fullscreen-exit-action" type="button" @click="emit('finish')">Yes, close exam</button>
-          <button class="primary-button" type="button" @click="emit('resume-fullscreen')">No, return to fullscreen</button>
-        </div>
+    <div v-if="fullscreenNotice || faceWarningOpen" class="fullscreen-modal-backdrop">
+      <section
+        class="fullscreen-modal"
+        :class="{ 'face-warning-modal': !fullscreenNotice }"
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="fullscreen-title"
+        aria-describedby="fullscreen-description"
+      >
+        <template v-if="fullscreenNotice">
+          <div class="eyebrow"><span class="eyebrow-line"></span> SESSION PAUSED</div>
+          <h2 id="fullscreen-title">Close the exam?</h2>
+          <p id="fullscreen-description">You left fullscreen. Close this session or return to fullscreen to continue.</p>
+          <p v-if="fullscreenError" class="fullscreen-error" role="alert">{{ fullscreenError }}</p>
+          <div class="fullscreen-modal-actions">
+            <button class="fullscreen-exit-action" type="button" @click="emit('finish')">Yes, close exam</button>
+            <button class="primary-button" type="button" @click="emit('resume-fullscreen')">No, return to fullscreen</button>
+          </div>
+        </template>
+        <template v-else>
+          <div class="eyebrow"><span class="eyebrow-line"></span> FACE CHECK WARNING</div>
+          <h2 id="fullscreen-title">Face not detected</h2>
+          <p id="fullscreen-description">Warning {{ faceWarningCount }} of {{ faceWarningLimit }}. Center your face in the camera to continue.</p>
+          <p v-if="faceWarningClosing" class="fullscreen-error" role="alert">The warning limit has been reached. This exam is closing.</p>
+          <div class="fullscreen-modal-actions">
+            <button class="fullscreen-exit-action" type="button" @click="emit('finish')">Close exam</button>
+          </div>
+        </template>
       </section>
     </div>
   </main>

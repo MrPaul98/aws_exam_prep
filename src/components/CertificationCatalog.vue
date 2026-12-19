@@ -61,6 +61,9 @@ const emit = defineEmits(['return-home', 'open-certification', 'start-exam'])
           <span class="exam-card-action" aria-hidden="true">↗</span>
         </button>
       </div>
+      <p v-if="examSessions.length > 10" class="exam-scroll-hint">
+        SCROLL TO VIEW EXAMS 11–{{ examSessions.length }}
+      </p>
       <p v-if="unassignedQuestionCount" class="bank-remainder">
         {{ unassignedQuestionCount }} extra questions remain in the bank; only complete {{ questionCountPerExam }}-question exams are listed.
       </p>
