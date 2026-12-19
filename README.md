@@ -2,6 +2,10 @@
 
 Browser-based AWS exam practice built with Vue 3 and Vite. Questions are loaded from `src/data/questions.json`.
 
+## Live Demo
+
+https://mrpaul98.github.io/aws_exam_prep/
+
 ## Components
 
 - `src/App.vue` manages exam state, camera checks, timing, and screen transitions.
